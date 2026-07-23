@@ -47,7 +47,7 @@ export default function BannerSlider({ banners }: { banners: Banner[] }) {
       >
         {banners.map((banner, i) => {
           const content = (
-            <div className="relative aspect-[16/7] w-full sm:aspect-[21/8]">
+            <div className="relative aspect-square w-full">
               <Image
                 src={banner.image_url}
                 alt={banner.title ?? "Banner"}
@@ -56,13 +56,6 @@ export default function BannerSlider({ banners }: { banners: Banner[] }) {
                 sizes="100vw"
                 className="object-cover"
               />
-              {banner.title && (
-                <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/50 to-transparent p-4 sm:p-6">
-                  <h2 className="text-lg font-semibold text-white sm:text-2xl">
-                    {banner.title}
-                  </h2>
-                </div>
-              )}
             </div>
           );
           return (

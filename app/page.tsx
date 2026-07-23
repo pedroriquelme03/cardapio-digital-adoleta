@@ -2,21 +2,27 @@ import Link from "next/link";
 import BannerSlider from "@/components/BannerSlider";
 import CategoryNav from "@/components/CategoryNav";
 import ProductCard from "@/components/ProductCard";
+import SiteFooter from "@/components/SiteFooter";
+import { getFooterItems } from "@/lib/footer";
 import { getBanners, getMenu } from "@/lib/data";
 
 // Sempre buscar dados atualizados do cardápio a cada requisição.
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [banners, menu] = await Promise.all([getBanners(), getMenu()]);
+  const [banners, menu, footerItems] = await Promise.all([
+    getBanners(),
+    getMenu(),
+    getFooterItems(),
+  ]);
 
   return (
-    <div className="mx-auto w-full max-w-3xl bg-surface">
+    <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col bg-surface">
       <BannerSlider banners={banners} />
 
       <CategoryNav categories={menu} />
 
-      <main className="px-3 pb-16 pt-4">
+      <main className="flex-1 px-3 pb-16 pt-4">
         {menu.length === 0 ? (
           <div className="py-24 text-center text-muted">
             <p className="text-lg font-medium">Cardápio em breve</p>
@@ -47,11 +53,7 @@ export default async function Home() {
         )}
       </main>
 
-      <footer className="border-t border-border py-6 text-center text-xs text-muted">
-        <Link href="/admin" className="hover:text-primary">
-          Painel administrativo
-        </Link>
-      </footer>
+      <SiteFooter items={footerItems} />
     </div>
   );
 }

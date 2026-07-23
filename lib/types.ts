@@ -8,6 +8,16 @@ export type Banner = {
   created_at: string;
 };
 
+/** Item do rodapé (contato, endereço, rede social, etc.). */
+export type FooterItem = {
+  id: string;
+  label: string | null;
+  content: string;
+  link: string | null;
+  position: number;
+  active: boolean;
+};
+
 export type Category = {
   id: string;
   name: string;

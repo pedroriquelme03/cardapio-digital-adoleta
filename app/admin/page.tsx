@@ -2,41 +2,47 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAuthenticated } from "@/lib/auth";
+import { readFooterItems } from "@/lib/footer";
 import { getAdminClient } from "@/lib/supabase";
 import { formatPrice } from "@/lib/format";
-import type { Banner, Category, Product } from "@/lib/types";
+import type { Banner, Category, FooterItem, Product } from "@/lib/types";
 import SubmitButton from "@/components/admin/SubmitButton";
 import DeleteButton from "@/components/admin/DeleteButton";
 import {
   createBanner,
   createCategory,
+  createFooterItem,
   deleteBanner,
   deleteCategory,
+  deleteFooterItem,
   deleteProduct,
   logout,
   updateCategory,
+  updateFooterItem,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 async function loadData() {
   const supabase = getAdminClient();
-  const [banners, categories, products] = await Promise.all([
+  const [banners, categories, products, footerItems] = await Promise.all([
     supabase.from("banners").select("*").order("position").order("created_at"),
     supabase.from("categories").select("*").order("position").order("created_at"),
     supabase.from("products").select("*").order("position").order("created_at"),
+    readFooterItems(),
   ]);
   return {
     banners: (banners.data ?? []) as Banner[],
     categories: (categories.data ?? []) as Category[],
     products: (products.data ?? []) as Product[],
+    footerItems: footerItems as FooterItem[],
   };
 }
 
 export default async function AdminDashboard() {
   if (!(await isAuthenticated())) redirect("/admin/login");
 
-  const { banners, categories, products } = await loadData();
+  const { banners, categories, products, footerItems } = await loadData();
   const categoryName = (id: string | null) =>
     categories.find((c) => c.id === id)?.name ?? "Sem categoria";
 
@@ -180,7 +186,7 @@ export default async function AdminDashboard() {
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {banners.map((banner) => (
             <div key={banner.id} className="overflow-hidden rounded-xl border border-border bg-surface">
-              <div className="relative aspect-[16/7] bg-stone-100">
+              <div className="relative aspect-square bg-stone-100">
                 <Image
                   src={banner.image_url}
                   alt={banner.title ?? "Banner"}
@@ -190,7 +196,7 @@ export default async function AdminDashboard() {
                 />
               </div>
               <div className="flex items-center justify-between gap-2 p-3">
-                <span className="truncate text-sm">
+                <span className="min-w-0 truncate text-sm">
                   {banner.title || "(sem título)"}
                   {!banner.active && (
                     <span className="ml-2 rounded bg-stone-200 px-1.5 py-0.5 text-xs text-stone-600">
@@ -198,10 +204,18 @@ export default async function AdminDashboard() {
                     </span>
                   )}
                 </span>
-                <form action={deleteBanner}>
-                  <input type="hidden" name="id" value={banner.id} />
-                  <DeleteButton confirmMessage="Excluir este banner?" />
-                </form>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Link
+                    href={`/admin/banners/${banner.id}`}
+                    className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-background"
+                  >
+                    Editar
+                  </Link>
+                  <form action={deleteBanner}>
+                    <input type="hidden" name="id" value={banner.id} />
+                    <DeleteButton confirmMessage="Excluir este banner?" />
+                  </form>
+                </div>
               </div>
             </div>
           ))}
@@ -235,6 +249,131 @@ export default async function AdminDashboard() {
               </label>
             </div>
             <SubmitButton>Adicionar banner</SubmitButton>
+          </div>
+        </form>
+      </section>
+
+      {/* ---------------- RODAPÉ ---------------- */}
+      <section className="mb-10">
+        <h2 className="mb-1 text-lg font-semibold">Rodapé ({footerItems.length})</h2>
+        <p className="mb-3 text-sm text-muted">
+          Contato, endereço, redes sociais etc. Preencha o link para tornar o item clicável
+          (WhatsApp, Instagram, Maps, telefone…).
+        </p>
+
+        <div className="space-y-2">
+          {footerItems.length === 0 && (
+            <p className="text-sm text-muted">Nenhum item no rodapé ainda.</p>
+          )}
+          {footerItems.map((item) => (
+            <div
+              key={item.id}
+              className="rounded-xl border border-border bg-surface p-3"
+            >
+              <form action={updateFooterItem} className="space-y-3">
+                <input type="hidden" name="id" value={item.id} />
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className="block text-xs font-medium text-muted">
+                    Rótulo (opcional)
+                    <input
+                      name="label"
+                      defaultValue={item.label ?? ""}
+                      placeholder="Ex.: WhatsApp"
+                      className={field}
+                    />
+                  </label>
+                  <label className="block text-xs font-medium text-muted">
+                    Texto
+                    <input
+                      name="content"
+                      required
+                      defaultValue={item.content}
+                      placeholder="Ex.: (45) 99999-9999"
+                      className={field}
+                    />
+                  </label>
+                </div>
+                <label className="block text-xs font-medium text-muted">
+                  Link (opcional — deixa o item clicável)
+                  <input
+                    name="link"
+                    defaultValue={item.link ?? ""}
+                    placeholder="https://wa.me/5545... ou tel:+5545... ou mailto:..."
+                    className={field}
+                  />
+                </label>
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="w-20 text-xs font-medium text-muted">
+                    Ordem
+                    <input
+                      type="number"
+                      name="position"
+                      defaultValue={item.position}
+                      className={field}
+                    />
+                  </label>
+                  <label className="flex items-center gap-2 pb-2 text-sm">
+                    <input
+                      type="checkbox"
+                      name="active"
+                      defaultChecked={item.active}
+                      className="h-4 w-4"
+                    />
+                    Ativo
+                  </label>
+                  <SubmitButton>Salvar</SubmitButton>
+                </div>
+              </form>
+              <form action={deleteFooterItem} className="mt-2">
+                <input type="hidden" name="id" value={item.id} />
+                <DeleteButton confirmMessage={`Excluir "${item.content}" do rodapé?`} />
+              </form>
+            </div>
+          ))}
+        </div>
+
+        <form action={createFooterItem} className={`mt-4 ${card}`}>
+          <h3 className="mb-3 font-medium">Novo item do rodapé</h3>
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label className="block text-xs font-medium text-muted">
+                Rótulo (opcional)
+                <input name="label" placeholder="Ex.: Instagram" className={field} />
+              </label>
+              <label className="block text-xs font-medium text-muted">
+                Texto
+                <input
+                  name="content"
+                  required
+                  placeholder="Ex.: @adoleta"
+                  className={field}
+                />
+              </label>
+            </div>
+            <label className="block text-xs font-medium text-muted">
+              Link (opcional — deixa o item clicável)
+              <input
+                name="link"
+                placeholder="https://instagram.com/adoleta"
+                className={field}
+              />
+            </label>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="w-20 text-xs font-medium text-muted">
+                Ordem
+                <input
+                  type="number"
+                  name="position"
+                  defaultValue={footerItems.length}
+                  className={field}
+                />
+              </label>
+              <label className="flex items-center gap-2 pb-2 text-sm">
+                <input type="checkbox" name="active" defaultChecked className="h-4 w-4" />
+                Ativo
+              </label>
+              <SubmitButton>Adicionar</SubmitButton>
+            </div>
           </div>
         </form>
       </section>

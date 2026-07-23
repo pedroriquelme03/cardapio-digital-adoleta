@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdminClient, STORAGE_BUCKET } from "@/lib/supabase";
+import { readFooterItems, writeFooterItems } from "@/lib/footer";
 import {
   createSession,
   destroySession,
@@ -221,6 +222,36 @@ export async function createBanner(formData: FormData) {
   revalidatePath("/");
 }
 
+export async function updateBanner(formData: FormData) {
+  await requireAuth();
+  const id = String(formData.get("id") ?? "");
+  const title = String(formData.get("title") ?? "").trim() || null;
+  const link = String(formData.get("link") ?? "").trim() || null;
+  const position = Number(formData.get("position") ?? 0);
+  const active = formData.get("active") === "on";
+  if (!id) throw new Error("ID inválido.");
+
+  const update: Record<string, unknown> = {
+    title,
+    link,
+    position,
+    active,
+  };
+
+  const image = formData.get("image");
+  if (fileProvided(image)) {
+    update.image_url = await uploadImage(image, "banners");
+  }
+
+  const supabase = getAdminClient();
+  const { error } = await supabase.from("banners").update(update).eq("id", id);
+  if (error) throw error;
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  redirect("/admin");
+}
+
 export async function deleteBanner(formData: FormData) {
   await requireAuth();
   const id = String(formData.get("id") ?? "");
@@ -229,6 +260,67 @@ export async function deleteBanner(formData: FormData) {
   const supabase = getAdminClient();
   const { error } = await supabase.from("banners").delete().eq("id", id);
   if (error) throw error;
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+}
+
+// ------------------------------------------------------------
+// Rodapé
+// ------------------------------------------------------------
+
+export async function createFooterItem(formData: FormData) {
+  await requireAuth();
+  const label = String(formData.get("label") ?? "").trim() || null;
+  const content = String(formData.get("content") ?? "").trim();
+  const link = String(formData.get("link") ?? "").trim() || null;
+  const position = Number(formData.get("position") ?? 0);
+  const active = formData.get("active") === "on";
+  if (!content) throw new Error("O texto do item é obrigatório.");
+
+  const items = await readFooterItems();
+  items.push({
+    id: crypto.randomUUID(),
+    label,
+    content,
+    link,
+    position,
+    active,
+  });
+  await writeFooterItems(items);
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+}
+
+export async function updateFooterItem(formData: FormData) {
+  await requireAuth();
+  const id = String(formData.get("id") ?? "");
+  const label = String(formData.get("label") ?? "").trim() || null;
+  const content = String(formData.get("content") ?? "").trim();
+  const link = String(formData.get("link") ?? "").trim() || null;
+  const position = Number(formData.get("position") ?? 0);
+  const active = formData.get("active") === "on";
+  if (!id || !content) throw new Error("Dados inválidos.");
+
+  const items = await readFooterItems();
+  const index = items.findIndex((item) => item.id === id);
+  if (index === -1) throw new Error("Item não encontrado.");
+
+  items[index] = { ...items[index], label, content, link, position, active };
+  await writeFooterItems(items);
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+}
+
+export async function deleteFooterItem(formData: FormData) {
+  await requireAuth();
+  const id = String(formData.get("id") ?? "");
+  if (!id) throw new Error("ID inválido.");
+
+  const items = await readFooterItems();
+  await writeFooterItems(items.filter((item) => item.id !== id));
 
   revalidatePath("/admin");
   revalidatePath("/");

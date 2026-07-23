@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Cardápio Digital",
+  title: "Cardápio Digital Adoleta",
   description: "Confira nosso cardápio completo",
 };
 

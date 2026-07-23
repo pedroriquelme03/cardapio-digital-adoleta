@@ -44,23 +44,39 @@ create table if not exists public.products (
 
 create index if not exists products_category_id_idx on public.products (category_id);
 
+-- Itens do rodapé (contato, endereço, redes etc.)
+-- Observação: o app atual persiste o rodapé em Storage (menu/settings/footer.json).
+-- Esta tabela fica como referência caso migre para Postgres no futuro.
+create table if not exists public.footer_items (
+  id         uuid primary key default gen_random_uuid(),
+  label      text,
+  content    text not null,
+  link       text,
+  position   int  not null default 0,
+  active     boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
 -- ------------------------------------------------------------
 -- Row Level Security (RLS)
 -- Leitura pública (cardápio). Escrita só pelo service_role (painel admin),
 -- que ignora RLS — por isso não criamos policies de escrita.
 -- ------------------------------------------------------------
 
-alter table public.banners    enable row level security;
-alter table public.categories enable row level security;
-alter table public.products   enable row level security;
+alter table public.banners       enable row level security;
+alter table public.categories    enable row level security;
+alter table public.products      enable row level security;
+alter table public.footer_items  enable row level security;
 
-drop policy if exists "public read banners"    on public.banners;
-drop policy if exists "public read categories" on public.categories;
-drop policy if exists "public read products"   on public.products;
+drop policy if exists "public read banners"       on public.banners;
+drop policy if exists "public read categories"    on public.categories;
+drop policy if exists "public read products"      on public.products;
+drop policy if exists "public read footer_items"  on public.footer_items;
 
-create policy "public read banners"    on public.banners    for select using (true);
-create policy "public read categories" on public.categories for select using (true);
-create policy "public read products"   on public.products   for select using (true);
+create policy "public read banners"       on public.banners       for select using (true);
+create policy "public read categories"    on public.categories    for select using (true);
+create policy "public read products"      on public.products      for select using (true);
+create policy "public read footer_items"  on public.footer_items  for select using (true);
 
 -- ------------------------------------------------------------
 -- Storage: bucket público para imagens (banners e produtos)
